@@ -43,7 +43,7 @@ pipeline {
             for (name in ['backend', 'frontend']) {
               run "kubectl set image deployment/${name} ${name}=${env.DH_USER}/searchstore-${name}:${env.BUILD_NUMBER}"
             }
-            run 'kubectl rollout status deployment/backend --timeout=180s'
+            run 'kubectl rollout status deployment/backend --timeout=600s'
             run 'kubectl rollout status deployment/frontend --timeout=180s'
           }
         }

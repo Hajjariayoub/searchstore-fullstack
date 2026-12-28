@@ -10,7 +10,7 @@ spec:
 #      imagePullSecrets: [{ name: dockerhub-secret }]
       containers:
         - name: backend
-          image: ayoubhjr/searchstore-backend:1.0
+          image: ayoubhjr/searchstore-backend:9
           ports: [{ containerPort: 5000 }]
           envFrom: [{ secretRef: { name: app-secret } }]
           env: [{ name: MONGO_URL, value: "mongodb://mongo:27017/store" }]

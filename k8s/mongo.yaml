@@ -15,7 +15,7 @@ spec:
   template:
     metadata: { labels: { app: mongo } }
     spec:
-      nodeSelector: { kubernetes.io/hostname: master }
+      nodeSelector: { kubernetes.io/hostname: vm-master }
       containers:
         - name: mongo
           image: mongo:7
