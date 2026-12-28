@@ -1,7 +1,12 @@
 def run(String cmd) { if (isUnix()) { sh cmd } else { bat cmd } }
 
 pipeline {
-  agent any
+  agent {
+    node {
+      label 'built-in'
+      customWorkspace 'C:/jenkins-ws/searchstore'
+    }
+  }
   environment { CI = 'true' }
   stages {
     stage('Test backend') {
@@ -13,11 +18,34 @@ pipeline {
     stage('Build images') {
       steps { script { run 'docker compose -p searchstore-fullstack build' } }
     }
+    stage('Push images') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                         usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+          script {
+            if (isUnix()) { sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin' }
+            else { bat '@echo %DH_PASS%| docker login -u %DH_USER% --password-stdin' }
+            for (name in ['backend', 'frontend']) {
+              def image = "${env.DH_USER}/searchstore-${name}:${env.BUILD_NUMBER}"
+              run "docker tag searchstore-fullstack-${name} ${image}"
+              run "docker push ${image}"
+            }
+          }
+        }
+      }
+    }
     stage('Deploy') {
       steps {
-        withCredentials([string(credentialsId: 'jwt-secret', variable: 'JWT_SECRET'),
-                         string(credentialsId: 'admin-password', variable: 'ADMIN_PASSWORD')]) {
-          script { run 'docker compose -p searchstore-fullstack up -d' }
+        withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG'),
+                         usernamePassword(credentialsId: 'dockerhub',
+                           usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+          script {
+            for (name in ['backend', 'frontend']) {
+              run "kubectl set image deployment/${name} ${name}=${env.DH_USER}/searchstore-${name}:${env.BUILD_NUMBER}"
+            }
+            run 'kubectl rollout status deployment/backend --timeout=180s'
+            run 'kubectl rollout status deployment/frontend --timeout=180s'
+          }
         }
       }
     }

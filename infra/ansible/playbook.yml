@@ -1,0 +1,61 @@
+- name: Prepare all nodes
+  hosts: all
+  become: true
+  tasks:
+    - name: Install Docker and curl
+      apt:
+        name: [docker.io, curl]
+        state: present
+        update_cache: true
+
+- name: Install k3s server on the master
+  hosts: master
+  become: true
+  tasks:
+    - name: Install k3s (Traefik disabled so port 80 stays free for the app)
+      shell: >
+        curl -sfL https://get.k3s.io |
+        sh -s - server --tls-san {{ ansible_host }} --disable traefik
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Wait for the join token
+      wait_for:
+        path: /var/lib/rancher/k3s/server/node-token
+
+    - name: Read the join token
+      slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: node_token
+      no_log: true
+
+- name: Join the worker to the cluster
+  hosts: worker
+  become: true
+  tasks:
+    - name: Install k3s agent
+      shell: curl -sfL https://get.k3s.io | sh -
+      args:
+        creates: /usr/local/bin/k3s
+      environment:
+        K3S_URL: "https://{{ hostvars['master'].ansible_default_ipv4.address }}:6443"
+        K3S_TOKEN: "{{ hostvars['master'].node_token.content | b64decode | trim }}"
+      no_log: true
+
+- name: Get the kubeconfig for your PC and Jenkins
+  hosts: master
+  become: true
+  tasks:
+    - name: Copy kubeconfig to this folder
+      fetch:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: ~/kubeconfig
+        flat: true
+
+    - name: Point it to the public IP
+      delegate_to: localhost
+      become: false
+      replace:
+        path: ~/kubeconfig
+        regexp: '127\.0\.0\.1'
+        replace: "{{ ansible_host }}"
