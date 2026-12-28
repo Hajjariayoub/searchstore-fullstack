@@ -1,7 +1,12 @@
 def run(String cmd) { if (isUnix()) { sh cmd } else { bat cmd } }
 
 pipeline {
-  agent any
+  agent {
+    node {
+      label 'built-in'
+      customWorkspace 'C:/jenkins-ws/searchstore'
+    }
+  }
   environment { CI = 'true' }
   stages {
     stage('Test backend') {
