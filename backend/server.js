@@ -59,7 +59,7 @@ api.post('/carts', auth, async (req, res) =>
 api.delete('/carts/:id', auth, async (req, res) => found(res, await Cart.findOneAndDelete(one(req))));
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '1mb' })); // pictures are sent inside the JSON
 app.use('/api', api);
 app.use((err, req, res, next) => {
   const bad = ['ValidationError', 'CastError'].includes(err.name) || err.code === 11000 || err.status === 400;
