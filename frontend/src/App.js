@@ -114,9 +114,11 @@ export default function App() {
             <article key={p.id}>
               <button className="photo" onClick={() => setOpen(p)} aria-label={`Details: ${p.title}`}><img src={p.image} alt="" /></button>
               <h2>{p.title}</h2>
+              <p style={{ margin: 0, color: '#5a6b78', fontSize: '.9rem', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description}</p>
               <small>★ {p.rating?.rate || 0} ({p.rating?.count || 0} reviews)</small>
               <strong>{money(p.price)}</strong>
               <Button variant="dark" onClick={() => add(p.id)}>Add to cart</Button>
+              {cart[p.id] > 0 && <Button variant="outline-secondary" onClick={() => removeFromCart(p.id)}>Remove from cart</Button>}
               {token && <Button variant="outline-primary" onClick={() => startEdit(p)}>Edit</Button>}
               {token && <Button variant="outline-danger" onClick={() => remove(p.id)}>Delete</Button>}
             </article>
@@ -141,7 +143,7 @@ export default function App() {
                 <Button size="sm" variant="light" onClick={() => add(l.id, -1)}>−</Button>
                 <span>{l.qty}</span>
                 <Button size="sm" variant="light" onClick={() => add(l.id)}>+</Button>
-                <Button size="sm" variant="outline-danger" aria-label={`Remove ${l.title}`} onClick={() => removeFromCart(l.id)}>✕</Button>
+                <Button size="sm" variant="outline-danger" aria-label={`Remove ${l.title}`} onClick={() => removeFromCart(l.id)}>Remove</Button>
               </div>
             ))}
             <h5>Total: {money(lines.reduce((s, l) => s + l.qty * l.price, 0))}</h5>
